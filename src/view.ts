@@ -1,13 +1,14 @@
 import { ItemView, WorkspaceLeaf, TFile, Notice } from "obsidian";
 import LifeCalendarPlugin from "./main";
 import {
-  HEART_COLORS, RING_COLORS, JournalEntry, LifeEvent, LifeZone, WeekStyle,
-  YearNoteKind
+  HEART_COLORS, RING_COLORS, JournalEntry, LifeCalendarSettings, LifeEvent, LifeZone, WeekStyle,
+  YearNotes, YearNoteKind
 } from "./types";
 import { keyToDmy, dmyToKey, weekdayName, weekKeyOf } from "./util";
 import { addDays, addYears, diffDays, diffYears, formatKey, isValidKey, mondayKeyOf, monthDayOf, todayKey, yearOf } from "./date";
 import { AddEntryModal, EventsModal, FeedModal, ImportModal, WeekModal, ZonesModal } from "./modals";
 import { YearNoteModal } from "./YearNoteModal";
+import { YearDetailData, YearDetailModal } from "./YearDetailModal";
 import { t } from "./i18n";
 
 export const VIEW_TYPE_LIFE_CALENDAR = "life-calendar-view";
@@ -17,6 +18,8 @@ interface WeekSource {
 }
 
 export class LifeCalendarView extends ItemView {
+  private viewMode: "weeks" | "years" = "weeks";
+
   constructor(
     leaf: WorkspaceLeaf,
     private plugin: LifeCalendarPlugin,
@@ -97,6 +100,7 @@ export class LifeCalendarView extends ItemView {
     const lifespan = s.lifespanYears;
     const filledChar = "♥";
     const emptyChar = "♡";
+    const startYear = yearOf(start);
 
     // --- HTML
     const tool = container.createDiv({ cls: "life-cal-toolbar" });
@@ -112,6 +116,20 @@ export class LifeCalendarView extends ItemView {
     expBtn.type = "button";
     const impBtn = tool.createEl("button", { cls: "add-btn", text: t("importBtn") });
     impBtn.type = "button";
+    const modeLabel = this.viewMode === "weeks" ? t("yearViewBtn") : t("weekViewBtn");
+    const modeBtn = tool.createEl("button", {
+      cls: "add-btn lc-view-mode-btn",
+      text: modeLabel,
+      attr: { type: "button", title: modeLabel, "aria-label": modeLabel },
+    });
+    modeBtn.type = "button";
+
+    this.attachToolbarClicks(addBtn, evBtn, zoneBtn, feedBtn, expBtn, impBtn, modeBtn);
+
+    if (this.viewMode === "years") {
+      this.renderYearsView(container, s, s.birthDate, startYear, lifespan, entries, events, yearNotes);
+      return;
+    }
 
     const legend = container.createDiv({ cls: "legend" });
     legend.textContent = t("legend", {
@@ -124,7 +142,6 @@ export class LifeCalendarView extends ItemView {
 
     const wrap = container.createDiv({ cls: "life-cal-wrap" });
     const grid = wrap.createDiv({ cls: "life-cal" });
-    const startYear = yearOf(start);
 
     for (let r = 0; r < lifespan; r++) {
       const year = startYear + r;
@@ -255,7 +272,163 @@ export class LifeCalendarView extends ItemView {
 
     this.renderZoneBands(wrap, s.zones);
     this.attachTooltip(grid, srcCache);
-    this.attachClicks(grid, addBtn, evBtn, zoneBtn, feedBtn, expBtn, impBtn);
+    this.attachWeekGridClicks(grid);
+  }
+
+  private renderYearsView(
+    container: HTMLElement,
+    s: LifeCalendarSettings,
+    birthDate: string,
+    startYear: number,
+    lifespan: number,
+    entries: JournalEntry[],
+    events: LifeEvent[],
+    yearNotes: Map<number, YearNotes>,
+  ): void {
+    const todayYear = yearOf(todayKey());
+    const birthYear = startYear;
+
+    const entriesByYear = new Map<number, number>();
+    for (const e of entries) {
+      const y = yearOf(e.date);
+      entriesByYear.set(y, (entriesByYear.get(y) ?? 0) + 1);
+    }
+    const eventsByYear = new Map<number, LifeEvent[]>();
+    for (const ev of events) {
+      const y = yearOf(ev.date);
+      let arr = eventsByYear.get(y);
+      if (!arr) {
+        arr = [];
+        eventsByYear.set(y, arr);
+      }
+      arr.push(ev);
+    }
+    for (const arr of eventsByYear.values()) {
+      arr.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+    }
+
+    const wrap = container.createDiv({ cls: "lc-year-grid-wrap" });
+    const grid = wrap.createDiv({ cls: "lc-year-grid" });
+
+    for (let r = 0; r < lifespan; r++) {
+      const year = startYear + r;
+      const age = r;
+      const yearStart = year === birthYear ? birthDate : year + "-01-01";
+      const yearEnd = year + "-12-31";
+      const zones = s.zones
+        .filter((z) => z.start <= yearEnd && z.end >= yearStart)
+        .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
+      const note = yearNotes.get(year);
+      const planText = note?.plan || "";
+      const summaryText = note?.summary || "";
+      const yearEntries = entriesByYear.get(year) ?? 0;
+      const yearEvents = eventsByYear.get(year) ?? [];
+      const newestZone = zones.length ? zones[zones.length - 1] : null;
+      const zoneTitle = newestZone
+        ? newestZone.title
+        : year === birthYear
+          ? t("birthYearLabel")
+          : "";
+
+      const tip: string[] = [`${year} • ${t("yearNoteAge", { age })}`];
+      for (const z of zones) {
+        tip.push(`🎨 ${z.title} (${formatKey(z.start)}–${formatKey(z.end)})`);
+      }
+      if (planText) tip.push(`✅ ${t("yearPlanAction", { year })}`);
+      if (summaryText) tip.push(`✅ ${t("yearSummaryAction", { year })}`);
+      if (yearEntries > 0) tip.push(`${t("yearDetailEntries")}: ${yearEntries}`);
+      for (const ev of yearEvents.slice(0, 8)) {
+        tip.push(`📅 ${formatKey(ev.date)} — ${ev.title}`);
+      }
+      if (yearEvents.length > 8) {
+        tip.push(t("moreEntries", { n: yearEvents.length - 8 }).trim());
+      }
+
+      let background = "";
+      if (zones.length === 1) {
+        background = zones[0].color;
+      } else if (zones.length > 1) {
+        background = zoneGradient(zones);
+      }
+
+      const cell = grid.createEl("button", {
+        cls:
+          "lc-year-cell" +
+          (background ? " has-color" : "") +
+          (year === todayYear ? " is-current" : ""),
+        attr: {
+          type: "button",
+          "data-year": String(year),
+          title: tip.join("\n"),
+          "aria-label": `${year}${zoneTitle ? " — " + zoneTitle : ""}`,
+        },
+      });
+      if (background) cell.style.background = background;
+
+      cell.createSpan({ cls: "lc-year-cell-year", text: String(year) });
+      if (zoneTitle) cell.createSpan({ cls: "lc-year-cell-zone", text: zoneTitle });
+
+      const markers = cell.createDiv({ cls: "lc-year-markers" });
+      const addMarker = (cls: string, color?: string) => {
+        const dot = markers.createSpan({ cls: "lc-year-marker " + cls });
+        if (color) dot.style.background = color;
+      };
+      if (planText) addMarker("lc-year-marker-plan");
+      if (summaryText) addMarker("lc-year-marker-summary");
+      if (yearEntries > 0) addMarker("lc-year-marker-entry");
+      for (const ev of yearEvents.slice(0, 4)) addMarker("lc-year-marker-event", ev.color);
+      if (yearEvents.length > 4) {
+        markers.createSpan({
+          cls: "lc-year-marker-more",
+          text: "+" + (yearEvents.length - 4),
+        });
+      }
+
+      cell.addEventListener("click", () => {
+        void this.openYearDetailModal(year, age);
+      });
+    }
+  }
+
+  private openYearDetailModal(year: number, age: number): void {
+    const load = async (): Promise<YearDetailData> => {
+      const [plan, summary, allEntries, allEvents] = await Promise.all([
+        this.plugin.yearNotes.get(year, "plan"),
+        this.plugin.yearNotes.get(year, "summary"),
+        this.plugin.journal.listAll(),
+        this.plugin.events.read(),
+      ]);
+      const birthDate = this.plugin.settings.birthDate;
+      const startKey = year === yearOf(birthDate) ? birthDate : year + "-01-01";
+      const endKey = year + "-12-31";
+      const entries = allEntries
+        .filter((e) => yearOf(e.date) === year)
+        .sort((a, b) => a.date.localeCompare(b.date) || a.index - b.index);
+      const events = allEvents
+        .filter((ev) => yearOf(ev.date) === year)
+        .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+      const zones = this.plugin.settings.zones
+        .filter((z) => z.start <= endKey && z.end >= startKey)
+        .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
+      return { notes: { plan, summary }, entries, events, zones };
+    };
+
+    new YearDetailModal(this.app, {
+      year,
+      age,
+      load,
+      saveNote: async (kind, text) => {
+        await this.plugin.yearNotes.save(year, kind, text);
+      },
+      onChanged: async () => {
+        await this.renderCalendar();
+      },
+      openDayNote: async (path) => {
+        const f = this.app.vault.getAbstractFileByPath(path) as TFile | null;
+        if (f) await this.app.workspace.getLeaf(true).openFile(f);
+      },
+      noteSourcePath: (kind) => this.plugin.yearNotes.pathFor(year, kind),
+    }).open();
   }
 
   private openYearNoteModal(year: number, age: number, kind: YearNoteKind, text: string): void {
@@ -454,16 +627,20 @@ export class LifeCalendarView extends ItemView {
     });
   }
 
-  private attachClicks(
-    grid: HTMLElement,
+  private attachToolbarClicks(
     addBtn: HTMLElement,
     evBtn: HTMLElement,
     zoneBtn: HTMLElement,
     feedBtn: HTMLElement,
     expBtn: HTMLElement,
     impBtn: HTMLElement,
+    modeBtn: HTMLElement,
   ): void {
     const today = todayKey();
+    modeBtn.addEventListener("click", () => {
+      this.viewMode = this.viewMode === "weeks" ? "years" : "weeks";
+      void this.renderCalendar();
+    });
 
     addBtn.addEventListener("click", () => {
       new AddEntryModal(this.app, today, async (date, text, tags) => {
@@ -527,6 +704,9 @@ export class LifeCalendarView extends ItemView {
         (content) => this.plugin.importFromJson(content),
       ).open();
     });
+  }
+
+  private attachWeekGridClicks(grid: HTMLElement): void {
     grid.addEventListener("click", (evt) => {
       const heart = targetEl(evt)?.closest(".heart") as HTMLElement | null;
       if (!heart) return;
@@ -584,6 +764,18 @@ this.plugin.settings.journalFolder,
 
 function targetEl(e: Event): HTMLElement | null {
   return e.target instanceof HTMLElement ? e.target : null;
+}
+
+/** Диагональные полосы зон в ячейке года (сверху слева — более ранние, снизу справа — более поздние). */
+function zoneGradient(zones: LifeZone[]): string {
+  const n = zones.length;
+  const stops: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const from = (i / n) * 100;
+    const to = ((i + 1) / n) * 100;
+    stops.push(`${zones[i].color} ${from.toFixed(2)}% ${to.toFixed(2)}%`);
+  }
+  return `linear-gradient(135deg, ${stops.join(", ")})`;
 }
 
 interface WeekRange {

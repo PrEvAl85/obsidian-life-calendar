@@ -922,3 +922,241 @@
   max-height: 220px;
   border-radius: 4px;
 }
+
+/* ===== Режим годовой сетки ===== */
+.life-cal-toolbar .lc-view-mode-btn {
+  margin-left: auto;
+  border-color: var(--interactive-accent);
+}
+.lc-year-grid-wrap {
+  position: relative;
+  max-width: 900px;
+}
+.lc-year-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+}
+.lc-year-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  aspect-ratio: 1.35 / 1;
+  box-sizing: border-box;
+  height: auto;
+  padding: 6px 7px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 6px;
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-family: inherit;
+  line-height: 1.15;
+  text-align: left;
+  box-shadow: none;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+.lc-year-cell:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-s);
+  filter: brightness(1.03);
+  z-index: 1;
+}
+.lc-year-cell:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 1px;
+}
+.lc-year-cell.has-color {
+  color: #1f1f1f;
+  text-shadow: none;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+.lc-year-cell.is-current {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: -2px;
+}
+.lc-year-cell-year {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.lc-year-cell-zone {
+  max-width: 100%;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.15;
+  opacity: 0.85;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+.lc-year-markers {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 58%;
+  pointer-events: none;
+}
+.lc-year-marker {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+.lc-year-marker-plan {
+  background: #3cb371;
+}
+.lc-year-marker-summary {
+  background: #1e90ff;
+}
+.lc-year-marker-entry {
+  background: #ffd500;
+}
+.lc-year-marker-more {
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.85;
+}
+@media (max-width: 600px) {
+  .lc-year-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .lc-year-cell {
+    min-height: 38px;
+    aspect-ratio: 1.2 / 1;
+    padding: 4px 5px;
+    border-radius: 5px;
+  }
+  .lc-year-cell-year {
+    font-size: 11px;
+  }
+  .lc-year-cell-zone {
+    font-size: 9px;
+  }
+  .lc-year-markers {
+    top: 3px;
+    right: 3px;
+    gap: 1px;
+  }
+  .lc-year-marker {
+    width: 4px;
+    height: 4px;
+  }
+}
+
+/* ===== Детальный просмотр года ===== */
+@media (min-width: 769px) {
+  .lc-modal-wide.lc-modal-year-detail {
+    width: 760px;
+    max-width: 100%;
+  }
+}
+.lc-year-detail-modal {
+  max-height: 78vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.lc-year-detail-zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -4px 0 12px;
+}
+.lc-year-zone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  font-size: 12px;
+  line-height: 1.2;
+  color: #1f1f1f;
+}
+.lc-year-zone-chip-title {
+  font-weight: 600;
+}
+.lc-year-zone-chip-range {
+  font-size: 10.5px;
+  opacity: 0.7;
+}
+.lc-year-detail-notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+@media (max-width: 600px) {
+  .lc-year-detail-notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.lc-year-detail-note-block {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  background: var(--background-secondary);
+}
+.lc-year-detail-note-block .lc-week-block-head {
+  align-items: flex-start;
+  margin-bottom: 4px;
+}
+.lc-year-detail-edit {
+  flex-shrink: 0;
+  font-size: 12px;
+  padding: 2px 8px;
+}
+.lc-year-detail-note-body {
+  max-height: 220px;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-normal);
+  word-break: break-word;
+}
+.lc-year-detail-note-body p {
+  margin: 0 0 0.5em;
+}
+.lc-year-detail-note-body p:last-child {
+  margin-bottom: 0;
+}
+.lc-year-detail-note-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.lc-year-detail-empty {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--text-muted);
+}
+.lc-year-detail-list {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  padding: 4px;
+}
+.lc-year-detail-entry-rendered {
+  max-height: 160px;
+}
+.lc-year-detail-entry-rendered img {
+  max-height: 80px;
+}
