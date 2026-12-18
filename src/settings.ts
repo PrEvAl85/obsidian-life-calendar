@@ -18,7 +18,7 @@ const CRYPTO_ADDRESSES: { key: keyof Dict; address: string }[] = [
   { key: "cryptoTON", address: "UQCzoPJlYLHSoFGmRyh_-_ox1nOMCzx3LwG79xPR5pbjs3Aq" },
 ];
 
-const PATH_KEYS = ["journalFolder", "eventsFile", "exportFile", "bookTrackerFolder"];
+const PATH_KEYS = ["journalFolder", "yearNotesFolder", "eventsFile", "exportFile"];
 
 export class LifeCalendarSettingTab extends PluginSettingTab {
   constructor(
@@ -72,6 +72,11 @@ export class LifeCalendarSettingTab extends PluginSettingTab {
         name: t("settingsJournalFolder"),
         desc: t("settingsJournalFolderDesc"),
         control: { type: "text", key: "journalFolder", placeholder: "Life Calendar/Journal" },
+      },
+      {
+        name: t("settingsYearsFolder"),
+        desc: t("settingsYearsFolderDesc"),
+        control: { type: "text", key: "yearNotesFolder", placeholder: "Life Calendar/Years" },
       },
       {
         name: t("settingsEventsFile"),
