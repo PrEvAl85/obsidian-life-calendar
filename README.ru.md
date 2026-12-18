@@ -1,6 +1,6 @@
 # My Life Calendar
 
-[English](README.md) | **Русский**
+🌐 [English](README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Italiano](README.it.md) · [Türkçe](README.tr.md) · [Tiếng Việt](README.vi.md) · [Polski](README.pl.md) · [Українська](README.uk.md) · [Bahasa Indonesia](README.id.md) · [Nederlands](README.nl.md)
 
 Вид «Жизнь в неделях» для Obsidian: вся жизнь в виде сетки сердечек (52 колонки = недели года, каждая строка = год), со встроенным дневником, событиями и JSON-бэкапом (импорт/экспорт), совместимым с приложением **Life Calendar** (Android).
 
