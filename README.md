@@ -11,7 +11,7 @@ A life-in-weeks view for Obsidian: your whole life as a grid of heart-shaped cel
 ### From the Community plugins catalog
 
 1. In Obsidian: **Settings → Community plugins → Browse**.
-2. Search for **My Life Calendar** and install it.
+2. Search for **My Life Calendar** — the plugin is listed in the Obsidian catalog under this name, not just Life Calendar — and install it.
 3. Enable the plugin and turn off **Restricted mode** if prompted.
 
 > Manual installation (if the plugin is not yet visible in the catalog — e.g. while the submission is in review):
@@ -19,7 +19,7 @@ A life-in-weeks view for Obsidian: your whole life as a grid of heart-shaped cel
 > 1. Download the latest release or build from source (see below).
 > 2. Copy the folder with `main.js`, `manifest.json`, `styles.css` into your vault:
 >    `<YourVault>/.obsidian/plugins/my-life-calendar/`
-> 3. In Obsidian: **Settings → Community plugins → Reload plugins** (or restart Obsidian), then enable **Life Calendar**.
+> 3. In Obsidian: **Settings → Community plugins → Reload plugins** (or restart Obsidian), then enable **My Life Calendar**.
 
 ## First launch (onboarding)
 
