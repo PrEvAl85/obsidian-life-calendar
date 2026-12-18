@@ -1,5 +1,7 @@
 import { App, TFile } from "obsidian";
-import { BackupData, JournalEntry, LifeCalendarSettings, LifeEvent } from "./types";
+import {
+  BackupData, BackupYearNote, JournalEntry, LifeCalendarSettings, LifeEvent, WeekStyle, YearNotes,
+} from "./types";
 
 /** Экспорт в формат приложения Life Calendar (Android) — BackupManager. */
 export class ExportManager {
@@ -11,10 +13,28 @@ export class ExportManager {
   /**
    * @param entries записи дневника
    * @param events события
+   * @param yearNotes планы и итоги года
    * @returns строка JSON в формате BackupData
    */
-  buildJson(entries: JournalEntry[], events: LifeEvent[]): string {
+  buildJson(
+    entries: JournalEntry[],
+    events: LifeEvent[],
+    yearNotes: Map<number, YearNotes> = new Map(),
+  ): string {
     const s = this.getSettings();
+    const notes: BackupYearNote[] = [];
+    const sortedYears = [...yearNotes.entries()].sort((a, b) => a[0] - b[0]);
+    for (const [year, note] of sortedYears) {
+      if (note.plan.trim()) notes.push({ year, kind: "plan", text: note.plan });
+      if (note.summary.trim()) notes.push({ year, kind: "summary", text: note.summary });
+    }
+    const custom: Record<string, WeekStyle> = {};
+    for (const [key, style] of Object.entries(s.custom)) {
+      const copy: WeekStyle = {};
+      if (style.color) copy.color = style.color;
+      if (style.ring) copy.ring = style.ring;
+      if (copy.color || copy.ring) custom[key] = copy;
+    }
     const data: BackupData = {
       version: 1,
       birthDate: s.birthDate,
@@ -22,6 +42,15 @@ export class ExportManager {
       entries: entries.map((e) => ({ date: e.date, text: e.rawText || e.text })),
       events: events.map((e) => ({ date: e.date, title: e.title, color: argb(e.color) })),
       zones: s.zones.map((z) => ({ title: z.title, start: z.start, end: z.end, color: argb(z.color) })),
+      yearNotes: notes,
+      custom,
+      settings: {
+        journalFolder: s.journalFolder,
+        yearNotesFolder: s.yearNotesFolder,
+        eventsFile: s.eventsFile,
+        exportFile: s.exportFile,
+        language: s.language,
+      },
     };
     return JSON.stringify(data, null, 2) + "\n";
   }

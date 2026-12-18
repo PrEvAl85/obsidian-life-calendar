@@ -26,9 +26,17 @@ export default class LifeCalendarPlugin extends Plugin {
 
     this.journal = new JournalStore(this.app, () => this.settings);
     this.events = new EventsStore(this.app, () => this.settings);
-    this.export = new ExportManager(this.app, () => this.settings);
-    this.import = new ImportManager(this.app, () => this.settings, () => this.saveSettings(), this.journal, this.events);
     this.yearNotes = new YearNotesStore(this.app, () => this.settings);
+    this.export = new ExportManager(this.app, () => this.settings);
+    this.import = new ImportManager(
+      this.app,
+      () => this.settings,
+      () => this.saveSettings(),
+      this.journal,
+      this.events,
+      this.yearNotes,
+      () => setLanguage(resolveLanguage(this.settings.language, getLanguage)),
+    );
 
     // Структура папок/файлов — идемпотентно при каждой загрузке (даже если папки удалили)
     void setupStructure(this.app, this.settings);
@@ -91,8 +99,7 @@ export default class LifeCalendarPlugin extends Plugin {
         new ImportModal(
           this.app,
           this.settings.exportFile,
-          !this.settings.birthDate,
-          (content, applyMeta) => this.importFromJson(content, applyMeta),
+          (content) => this.importFromJson(content),
         ).open();
       },
     });
@@ -166,16 +173,25 @@ export default class LifeCalendarPlugin extends Plugin {
     }, 300);
   }
 
+  /** Сборка JSON резервной копии со всеми данными плагина. */
+  async createBackupJson(): Promise<{ json: string; entries: number; events: number; notes: number }> {
+    const entries = await this.journal.listAll();
+    const events = await this.events.read();
+    const yearNotes = await this.yearNotes.listAll();
+    const json = this.export.buildJson(entries, events, yearNotes);
+    let notes = 0;
+    for (const note of yearNotes.values()) {
+      if (note.plan.trim()) notes++;
+      if (note.summary.trim()) notes++;
+    }
+    return { json, entries: entries.length, events: events.length, notes };
+  }
+
   async exportForAndroid(): Promise<void> {
     try {
-      const entries = await this.journal.listAll();
-      const events = await this.events.read();
-      const json = this.export.buildJson(entries, events);
+      const { json, entries, events, notes } = await this.createBackupJson();
       const path = await this.export.writeBackup(json);
-      new Notice(
-        t("exportDone", { path, entries: entries.length, events: events.length }),
-        6000,
-      );
+      new Notice(t("exportDone", { path, entries, events, notes }), 6000);
     } catch (err: unknown) {
       console.error("Life Calendar: export", err);
       new Notice(t("exportError", { error: err instanceof Error ? err.message : String(err) }));
@@ -183,9 +199,9 @@ export default class LifeCalendarPlugin extends Plugin {
   }
 
   /** Импорт из содержимого JSON-файла резервной копии. */
-  async importFromJson(content: string, applyMeta: boolean): Promise<ImportResult> {
+  async importFromJson(content: string): Promise<ImportResult> {
     const data = this.import.parse(content);
-    const result = await this.import.importBackup(data, applyMeta);
+    const result = await this.import.importBackup(data);
     this.refreshViews();
     return result;
   }

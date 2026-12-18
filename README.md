@@ -39,8 +39,8 @@ All paths are configurable in the plugin settings.
 - **➕ Add journal entry**: date + text → appends to the day's file in `Life Calendar/Journal/`.
 - **Events**: add / edit / delete (date, title, color) via the Events window or the command palette. Events show as colored hearts on the grid.
 - **🎨 Life zones**: mark periods of life (e.g. school, university, career) with a pastel background across the weeks they cover. Open via the **Zones** button in the toolbar or the command palette: add a title, start and end dates, and pick a pastel color. When zones overlap, the more recent zone's color is shown; the tooltip lists all overlapping zones. Zones are stored in settings and included in the backup.
-- **📤 Export backup**: builds `Life Calendar/backup.json` in the exact JSON format the Android app's BackupManager imports (`version`, `birthDate`, `lifespanYears`, `entries`, `events`). Import the file into the Android app (Profile → backup) or into another Obsidian vault. Since v1.4.0 zones are exported as an extra `zones` key — the Android app ignores it (`ignoreUnknownKeys`).
-- **📥 Import backup**: restores a backup file into this vault — journal entries and events are merged without duplicates. Since v1.4.0 zones from the backup are imported too (duplicates by title + start + end are skipped). Optionally applies the birth date and lifespan from the file (turned on by default when no birth date is set yet). Use it to move your calendar to a new Obsidian account or restore from an Android export.
+- **📤 Export backup**: builds `Life Calendar/backup.json` with all plugin data: `version`, `birthDate`, `lifespanYears`, `entries`, `events` (the exact JSON format the Android app's BackupManager imports), plus extra keys the Android app ignores (`ignoreUnknownKeys`): `zones`, `yearNotes` (year plans and results), `custom` (per-week colors and rings) and `settings` (folders, events/export file paths, language). Import the file into the Android app (Profile → backup) or into another Obsidian vault.
+- **📥 Import backup**: restores the backup as a full snapshot of the source vault — birth date and lifespan, settings (folders, file paths, language), journal entries, events, year plans and results, zones and week colors/rings are all reproduced from the file; existing journal days, events, year notes, zones and custom week styles are replaced. Older backups without the newer extra keys (`zones`, `yearNotes`, `custom`, `settings`) are still supported: those sections are left untouched, while entries, events and birth date/lifespan are restored. Use it to move your calendar to a new Obsidian account or restore from an Android export.
 - **📜 Feed**: the whole journal in one list — the **Feed** toolbar button opens a window with all entries grouped by year, month, and day. Text search, date range filter, "only with images" filter, sort toggle (newest first / oldest first), plus opening the day's note (**📄**), editing, deleting, and reordering entries right from the list.
 - **Commands** (Command palette):
   - `My Life Calendar: Open Life Calendar`
@@ -80,7 +80,7 @@ Life Zones let you mark periods of life — school, university, work, marriage, 
 
 ### Where zones are stored
 
-Zones are saved in the plugin settings. When you **📤 export** a backup, zones are written to `backup.json` under the `zones` key (color as ARGB, like events). **📥 Import** restores them too — zones that already exist (same name + start + end) are skipped. The Android app ignores the `zones` key, so the file stays compatible.
+Zones are saved in the plugin settings. When you **📤 export** a backup, zones are written to `backup.json` under the `zones` key (color as ARGB, like events). **📥 Import** replaces the vault's zones with the zones from the backup. The Android app ignores the `zones` key, so the file stays compatible.
 
 ## 📜 Entry Feed
 

@@ -1,8 +1,8 @@
 import { App, TFile } from "obsidian";
-import { JournalEntry, LifeCalendarSettings } from "./types";
+import { BackupEntry, JournalEntry, LifeCalendarSettings } from "./types";
 import { cleanNoteText, cleanNoteTextForDisplay, ensureFolder, extractTags, keyToDmy, pad, stripTags } from "./util";
 import { monthNameGen } from "./i18n";
-import { mondayKeyOf } from "./date";
+import { isValidKey, mondayKeyOf } from "./date";
 
 const FILE_RE = /^(\d{1,2})\.(\d{1,2})\.(\d{4})\.md$/;
 
@@ -79,6 +79,48 @@ export class JournalStore {
   async addEntry(dateKey: string, text: string, rawText?: string, tags?: string[]): Promise<string> {
     const block = buildBlock(rawText !== undefined ? rawText : text, tags);
     return await this.writeBlock(dateKey, block);
+  }
+
+  /** Полная замена дневника содержимым резервной копии: перезапись файлов дней и удаление лишних. */
+  async replaceAll(entries: BackupEntry[]): Promise<{ restored: number; skipped: number }> {
+    const existingFiles = this.files();
+    const byDate = new Map<string, string[]>();
+    let restored = 0;
+    let skipped = 0;
+    for (const entry of entries) {
+      const date = entry?.date;
+      const text = typeof entry?.text === "string" ? entry.text.trim() : "";
+      if (typeof date !== "string" || !isValidKey(date) || !text) {
+        skipped++;
+        continue;
+      }
+      let blocks = byDate.get(date);
+      if (!blocks) {
+        blocks = [];
+        byDate.set(date, blocks);
+      }
+      blocks.push(buildBlock(text, extractTags(text)));
+      restored++;
+    }
+    const keep = new Set<string>();
+    for (const [date, blocks] of byDate) {
+      const path = this.pathFor(date);
+      keep.add(path);
+      const [y, m, d] = date.split("-").map(Number);
+      const header = "# " + d + " " + monthNameGen(m - 1) + " " + y;
+      const content = rebuildDay(header, blocks);
+      const file = this.app.vault.getAbstractFileByPath(path) as TFile | null;
+      if (file) {
+        await this.app.vault.modify(file, content);
+      } else {
+        await ensureFolder(this.app, path);
+        await this.app.vault.create(path, content);
+      }
+    }
+    for (const f of existingFiles) {
+      if (!keep.has(f.path)) await this.app.fileManager.trashFile(f);
+    }
+    return { restored, skipped };
   }
 
   /** Запись готового блока (без обработки тегов) в файл дня: дополняет или создаёт. */

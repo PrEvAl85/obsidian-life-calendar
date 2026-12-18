@@ -31,10 +31,10 @@ const ru = {
   onboardingDone: "Life Calendar: готово! Дата рождения сохранена.",
   entryAdded: "Запись добавлена: {path}",
   exportDone:
-    "Экспорт готов: {path}\nЗаписей: {entries}, событий: {events}. Файл можно импортировать в Life Calendar (Android) или в другой vault Obsidian.",
+    "Экспорт готов: {path}\nЗаписей: {entries}, событий: {events}, планов и итогов: {notes}. Файл можно импортировать в Life Calendar (Android) или в другой vault Obsidian.",
   exportError: "Life Calendar: ошибка экспорта: {error}",
   importSummary:
-    "Импорт завершён: записей +{entries}, событий +{events}, зон +{zones}. Пропущено дублей: {skipped}.",
+    "Импорт завершён: записей {entries}, событий {events}, планов и итогов {notes}, зон {zones}. Настройки и дата рождения восстановлены из файла. Пропущено: {skipped}.",
   importEmpty: "Новых данных нет — всё уже импортировано ранее",
   importError: "Life Calendar: ошибка импорта: {error}",
   importInvalidBackup: "Неверный формат файла резервной копии",
@@ -117,7 +117,6 @@ const ru = {
   importModalTitle: "Импорт из резервной копии",
   importFileLabel: "Файл резервной копии (JSON)",
   importBrowse: "Обзор…",
-  importApplyMeta: "Применить дату рождения и срок жизни из файла",
 
   // Поток (Feed)
   feedTitle: "Поток записей",
@@ -222,10 +221,10 @@ const en: Dict = {
   onboardingDone: "Life Calendar: done! Birth date saved.",
   entryAdded: "Entry added: {path}",
   exportDone:
-    "Export ready: {path}\nEntries: {entries}, events: {events}. Import the file into Life Calendar (Android) or another Obsidian vault.",
+    "Export ready: {path}\nEntries: {entries}, events: {events}, year plans/results: {notes}. Import the file into Life Calendar (Android) or another Obsidian vault.",
   exportError: "Life Calendar: export error: {error}",
   importSummary:
-    "Import done: entries +{entries}, events +{events}, zones +{zones}. Duplicates skipped: {skipped}.",
+    "Import done: entries {entries}, events {events}, year plans/results {notes}, zones {zones}. Settings and birth date restored from the file. Skipped: {skipped}.",
   importEmpty: "Nothing new to import — everything is already there",
   importError: "Life Calendar: import error: {error}",
   importInvalidBackup: "Invalid backup file format",
@@ -304,7 +303,6 @@ const en: Dict = {
   importModalTitle: "Import from backup",
   importFileLabel: "Backup file (JSON)",
   importBrowse: "Browse…",
-  importApplyMeta: "Apply birth date and lifespan from the file",
 
   // Feed
   feedTitle: "Entry Feed",

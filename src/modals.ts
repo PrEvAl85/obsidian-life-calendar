@@ -1838,8 +1838,7 @@ export class ImportModal extends Modal {
   constructor(
     app: App,
     defaultPath: string,
-    private applyMetaDefault: boolean,
-    private onImport: (content: string, applyMeta: boolean) => Promise<ImportResult>,
+    private onImport: (content: string) => Promise<ImportResult>,
   ) {
     super(app);
     this.filePath = defaultPath;
@@ -1892,12 +1891,6 @@ export class ImportModal extends Modal {
       reader.readAsText(f);
     });
 
-    const metaWrap = contentEl.createDiv({ cls: "lc-modal-field" });
-    const metaLabel = metaWrap.createEl("label", { text: t("importApplyMeta") });
-    const metaBox = metaWrap.createEl("input", { type: "checkbox" });
-    metaLabel.prepend(metaBox);
-    metaBox.checked = this.applyMetaDefault;
-
     const row = contentEl.createDiv({ cls: "lc-modal-row" });
     row.createEl("button", { cls: "lc-modal-cancel", text: t("cancel") }).addEventListener("click", () => this.close());
     const runBtn = row.createEl("button", { cls: "mod-cta", text: t("importBtn") });
@@ -1922,20 +1915,17 @@ export class ImportModal extends Modal {
       runBtn.disabled = true;
       browse.disabled = true;
       try {
-        const result = await this.onImport(content, metaBox.checked);
-        if (result.entriesAdded + result.eventsAdded + result.zonesAdded === 0) {
-          new Notice(t("importEmpty"), 6000);
-        } else {
-          new Notice(
-            t("importSummary", {
-              entries: result.entriesAdded,
-              events: result.eventsAdded,
-              zones: result.zonesAdded,
-              skipped: result.entriesSkipped + result.eventsSkipped + result.zonesSkipped,
-            }),
-            6000,
-          );
-        }
+        const result = await this.onImport(content);
+        new Notice(
+          t("importSummary", {
+            entries: result.entriesRestored,
+            events: result.eventsRestored,
+            notes: result.notesRestored,
+            zones: result.zonesRestored,
+            skipped: result.entriesSkipped + result.eventsSkipped,
+          }),
+          6000,
+        );
         this.close();
       } catch (err: unknown) {
         if (err instanceof InvalidBackupError) {

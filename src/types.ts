@@ -71,13 +71,30 @@ export interface BackupZone {
   color: number;
 }
 
+export interface BackupYearNote {
+  year: number;
+  kind: YearNoteKind;
+  text: string;
+}
+
+export interface BackupSettings {
+  journalFolder?: string;
+  yearNotesFolder?: string;
+  eventsFile?: string;
+  exportFile?: string;
+  language?: string;
+}
+
 export interface BackupData {
   version: number;
   birthDate: string;
-  lifespanYears: number;
+  lifespanYears?: number;
   entries: BackupEntry[];
   events: BackupEvent[];
   zones?: BackupZone[];
+  yearNotes?: BackupYearNote[];
+  custom?: Record<string, WeekStyle>;
+  settings?: BackupSettings;
 }
 
 export const HEART_COLORS = ["#d22", "#ff69b4", "#3cb371", "#1e90ff", "#ffa500", "#9370db", "#ffd700", "#323b43"];

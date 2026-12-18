@@ -1,5 +1,5 @@
 import { App, TFile } from "obsidian";
-import { LifeCalendarSettings, YearNoteKind, YearNotes } from "../types";
+import { BackupYearNote, LifeCalendarSettings, YearNoteKind, YearNotes } from "../types";
 import { ensureFolder } from "../util";
 import { t } from "../i18n";
 
@@ -48,6 +48,46 @@ export class YearNotesStore {
     const file = this.app.vault.getAbstractFileByPath(this.pathFor(year, kind)) as TFile | null;
     if (!file) return "";
     return parseYearNote(await this.app.vault.read(file));
+  }
+
+  /** Полная замена планов и итогов содержимым резервной копии. */
+  async replaceAll(notes: BackupYearNote[]): Promise<{ restored: number; skipped: number }> {
+    const keep = new Map<string, { year: number; kind: YearNoteKind; text: string }>();
+    let skipped = 0;
+    for (const note of notes) {
+      const year = note?.year;
+      const kind = note?.kind;
+      const text = typeof note?.text === "string" ? note.text.replace(/\r\n/g, "\n").trim() : "";
+      if (typeof year !== "number" || !Number.isInteger(year) || year < 1000 || year > 9999) {
+        skipped++;
+        continue;
+      }
+      if (kind !== "plan" && kind !== "summary") {
+        skipped++;
+        continue;
+      }
+      if (!text) {
+        skipped++;
+        continue;
+      }
+      const key = year + "-" + kind;
+      if (keep.has(key)) skipped++;
+      keep.set(key, { year, kind, text });
+    }
+    const prefix = this.folder + "/";
+    const existing = this.app.vault
+      .getFiles()
+      .filter((f) => f.path.startsWith(prefix) && f.extension === "md" && FILE_RE.test(f.name));
+    for (const f of existing) {
+      const m = FILE_RE.exec(f.name);
+      if (!m) continue;
+      const key = +m[1] + "-" + m[2];
+      if (!keep.has(key)) await this.app.fileManager.trashFile(f);
+    }
+    for (const n of keep.values()) {
+      await this.save(n.year, n.kind, n.text);
+    }
+    return { restored: keep.size, skipped };
   }
 
   async save(year: number, kind: YearNoteKind, text: string): Promise<string | null> {

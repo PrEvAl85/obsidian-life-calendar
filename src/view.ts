@@ -517,26 +517,14 @@ export class LifeCalendarView extends ItemView {
     });
 
     expBtn.addEventListener("click", () => {
-      void (async () => {
-        try {
-          const entries = await this.plugin.journal.listAll();
-          const events = await this.plugin.events.read();
-          const json = this.plugin.export.buildJson(entries, events);
-          const path = await this.plugin.export.writeBackup(json);
-          new Notice(t("exportDone", { path, entries: entries.length, events: events.length }), 6000);
-        } catch (err: unknown) {
-          console.error("Life Calendar: export", err);
-          new Notice(t("exportError", { error: err instanceof Error ? err.message : String(err) }));
-        }
-      })();
+      void this.plugin.exportForAndroid();
     });
 
     impBtn.addEventListener("click", () => {
       new ImportModal(
         this.app,
         this.plugin.settings.exportFile,
-        !this.plugin.settings.birthDate,
-        (content, applyMeta) => this.plugin.importFromJson(content, applyMeta),
+        (content) => this.plugin.importFromJson(content),
       ).open();
     });
     grid.addEventListener("click", (evt) => {
